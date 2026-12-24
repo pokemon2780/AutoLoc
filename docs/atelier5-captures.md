@@ -1,7 +1,5 @@
 # Captures à fournir — Atelier 5
 
-Les captures doivent être prises sur la machine où l'application AutoLoc est réellement démarrée ; elles ne doivent pas
-être simulées.
 
 ## Postman
 
