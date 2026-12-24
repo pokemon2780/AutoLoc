@@ -4,7 +4,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +24,9 @@ public class EquipementController {
     @Operation(summary = "Lister les équipements")
     @ApiResponse(responseCode = "200", description = "Liste des équipements retournée")
     @GetMapping
-    public List<Equipement> findAll() { return service.findAll(); }
+    public List<Equipement> findAll() {
+        return service.findAll();
+    }
 
     @Operation(summary = "Consulter un équipement")
     @ApiResponses({
@@ -30,7 +34,9 @@ public class EquipementController {
             @ApiResponse(responseCode = "404", description = "Équipement introuvable")
     })
     @GetMapping("/{id}")
-    public Equipement findById(@PathVariable Long id) { return service.findById(id); }
+    public Equipement findById(@PathVariable Long id) {
+        return service.findById(id);
+    }
 
     @Operation(summary = "Créer un équipement")
     @ApiResponses({
@@ -39,7 +45,9 @@ public class EquipementController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Equipement create(@RequestBody Equipement entity) { return service.create(entity); }
+    public Equipement create(@RequestBody Equipement entity) {
+        return service.create(entity);
+    }
 
     @Operation(summary = "Modifier un équipement")
     @ApiResponses({
@@ -59,5 +67,7 @@ public class EquipementController {
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.deleteById(id); }
+    public void delete(@PathVariable Long id) {
+        service.deleteById(id);
+    }
 }

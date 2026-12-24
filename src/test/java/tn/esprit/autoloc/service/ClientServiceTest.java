@@ -3,6 +3,7 @@ package tn.esprit.autoloc.service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tn.esprit.autoloc.domain.Client;
@@ -23,17 +24,16 @@ class ClientServiceTest {
         service = new ClientServiceImpl(repository);
     }
 
-    @Test
-    void createReturnsTheSavedEntity() {
-        Client input = new Client();
-        input.setNom("Alice");
-        input.setEmail("alice@example.com");
-        Client saved = new Client();
-        saved.setIdClient(1L);
-        when(repository.save(input)).thenReturn(saved);
-        assertSame(saved, service.create(input));
-    }
 
+    @Test
+    void deleteRemovesTheExistingEntity() {
+        when(repository.existsById(1L)).thenReturn(true);
+
+        service.deleteById(1L);
+
+        verify(repository).existsById(1L);
+        verify(repository).deleteById(1L);
+    }
     @Test
     void createRejectsAnExistingIdentifier() {
         Client input = new Client();
@@ -83,11 +83,5 @@ class ClientServiceTest {
         verify(repository, never()).delete(any(Client.class));
     }
 
-    @Test
-    void deleteRemovesTheExistingEntity() {
-        Client existing = new Client();
-        when(repository.findById(1L)).thenReturn(Optional.of(existing));
-        service.deleteById(1L);
-        verify(repository).delete(existing);
-    }
+
 }

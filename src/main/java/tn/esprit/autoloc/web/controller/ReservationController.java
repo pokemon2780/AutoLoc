@@ -4,7 +4,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +24,9 @@ public class ReservationController {
     @Operation(summary = "Lister les réservations")
     @ApiResponse(responseCode = "200", description = "Liste des réservations retournée")
     @GetMapping
-    public List<Reservation> findAll() { return service.findAll(); }
+    public List<Reservation> findAll() {
+        return service.findAll();
+    }
 
     @Operation(summary = "Consulter une réservation")
     @ApiResponses({
@@ -30,7 +34,9 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     })
     @GetMapping("/{id}")
-    public Reservation findById(@PathVariable Long id) { return service.findById(id); }
+    public Reservation findById(@PathVariable Long id) {
+        return service.findById(id);
+    }
 
     @Operation(summary = "Créer une réservation")
     @ApiResponses({
@@ -39,7 +45,9 @@ public class ReservationController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Reservation create(@RequestBody Reservation entity) { return service.create(entity); }
+    public Reservation create(@RequestBody Reservation entity) {
+        return service.create(entity);
+    }
 
     @Operation(summary = "Modifier une réservation")
     @ApiResponses({
@@ -59,5 +67,7 @@ public class ReservationController {
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.deleteById(id); }
+    public void delete(@PathVariable Long id) {
+        service.deleteById(id);
+    }
 }

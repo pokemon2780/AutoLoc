@@ -1,10 +1,12 @@
 # Captures à fournir — Atelier 5
 
-Les captures doivent être prises sur la machine où l'application AutoLoc est réellement démarrée ; elles ne doivent pas être simulées.
+Les captures doivent être prises sur la machine où l'application AutoLoc est réellement démarrée ; elles ne doivent pas
+être simulées.
 
 ## Postman
 
 Importer :
+
 - `postman/AutoLoc-Atelier5.postman_collection.json`
 - `postman/AutoLoc-local.postman_environment.json`
 
@@ -28,6 +30,7 @@ Chaque capture doit montrer l'URL, le verbe HTTP, le code de statut et le corps/
 ## Swagger UI
 
 Ouvrir `http://localhost:8080/api/swagger-ui.html` et capturer :
+
 - l'en-tête **AutoLoc API** ;
 - les groupes **Agences**, **Clients**, **Vehicules** ;
 - un endpoint GET déplié avec son résumé et ses réponses documentées ;
@@ -35,4 +38,5 @@ Ouvrir `http://localhost:8080/api/swagger-ui.html` et capturer :
 
 ## OpenAPI JSON
 
-Ouvrir `http://localhost:8080/api/v3/api-docs` et capturer une partie du JSON montrant au moins `/agences`, `/clients` ou `/vehicules`.
+Ouvrir `http://localhost:8080/api/v3/api-docs` et capturer une partie du JSON montrant au moins `/agences`, `/clients`
+ou `/vehicules`.

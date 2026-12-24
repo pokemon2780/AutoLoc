@@ -5,7 +5,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +25,9 @@ public class EmployeController {
     @Operation(summary = "Lister les employés")
     @ApiResponse(responseCode = "200", description = "Liste des employés retournée")
     @GetMapping
-    public List<Employe> findAll() { return service.findAll(); }
+    public List<Employe> findAll() {
+        return service.findAll();
+    }
 
     @Operation(summary = "Consulter un employé")
     @ApiResponses({
@@ -42,7 +46,9 @@ public class EmployeController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Employe create(@RequestBody Employe entity) { return service.create(entity); }
+    public Employe create(@RequestBody Employe entity) {
+        return service.create(entity);
+    }
 
     @Operation(summary = "Modifier un employé")
     @ApiResponses({
@@ -62,5 +68,7 @@ public class EmployeController {
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.deleteById(id); }
+    public void delete(@PathVariable Long id) {
+        service.deleteById(id);
+    }
 }

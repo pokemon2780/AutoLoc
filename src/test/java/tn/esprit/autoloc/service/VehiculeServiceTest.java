@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.math.BigDecimal;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tn.esprit.autoloc.domain.Vehicule;
@@ -80,14 +81,17 @@ class VehiculeServiceTest {
         assertThrows(tn.esprit.autoloc.exception.ResourceNotFoundException.class, () -> service.update(404L, new Vehicule()));
         assertThrows(tn.esprit.autoloc.exception.ResourceNotFoundException.class, () -> service.deleteById(404L));
         verify(repository, never()).save(any(Vehicule.class));
-        verify(repository, never()).delete(any(Vehicule.class));
+        verify(repository, never()).deleteById(anyLong());
+        when(repository.existsById(404L)).thenReturn(false);
     }
 
     @Test
     void deleteRemovesTheExistingEntity() {
-        Vehicule existing = new Vehicule();
-        when(repository.findById(1L)).thenReturn(Optional.of(existing));
+        when(repository.existsById(1L)).thenReturn(true);
+
         service.deleteById(1L);
-        verify(repository).delete(existing);
+
+        verify(repository).existsById(1L);
+        verify(repository).deleteById(1L);
     }
 }
