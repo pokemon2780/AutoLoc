@@ -1,0 +1,23 @@
+AutoLoc – Atelier 10
+Extraits réels du journal Maven (Atelier10AopTest, H2, JDK 21, compilation cible Java 17).
+Les tests MockMvc ont vérifié HTTP 200 et HTTP 400 pour les deux cas.
+
+[INFO] Running tn.esprit.autoloc.Atelier10AopTest
+
+CAS NORMAL — GET /api/clients (HTTP 200)
+2026-12-25T15:22:02.729+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AROUND][DEBUT] ClientServiceImpl.findAll
+2026-12-25T15:22:02.729+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][BEFORE] Appel de ClientServiceImpl.findAll
+2026-12-25T15:22:02.739+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AFTER_RETURNING] Succès de ClientServiceImpl.findAll
+2026-12-25T15:22:02.739+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AFTER] Sortie de ClientServiceImpl.findAll
+2026-12-25T15:22:02.739+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AROUND][FIN] ClientServiceImpl.findAll | dureeMs=10
+
+CAS EXCEPTION — GET /api/contrats/echeances?heures=0 (HTTP 400 attendu)
+2026-12-25T15:22:02.758+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AROUND][DEBUT] ContratServiceImpl.rechercherContratsSousHeures
+2026-12-25T15:22:02.758+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][BEFORE] Appel de ContratServiceImpl.rechercherContratsSousHeures
+2026-12-25T15:22:02.758+01:00  WARN 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AFTER_THROWING] Échec de ContratServiceImpl.rechercherContratsSousHeures | exception=IllegalArgumentException
+2026-12-25T15:22:02.758+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AFTER] Sortie de ContratServiceImpl.rechercherContratsSousHeures
+2026-12-25T15:22:02.758+01:00  INFO 70 --- [autoloc-api] [           main] t.e.autoloc.aspect.ServiceLoggingAspect  : [AOP][AROUND][FIN] ContratServiceImpl.rechercherContratsSousHeures | dureeMs=0
+
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.596 s -- in tn.esprit.autoloc.Atelier10AopTest
+[INFO] Tests run: 60, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
