@@ -1,5 +1,10 @@
 package tn.esprit.autoloc.service;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import tn.esprit.autoloc.domain.StatutReservation;
+import tn.esprit.autoloc.dto.ContratEcheanceDTO;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -159,5 +164,26 @@ public class ContratServiceImpl implements IContratService {
         contrat.setReservation(reservation);
         reservation.setContrat(contrat);
         return mapper.toDTO(repository.saveAndFlush(contrat));
+    }
+
+    @Override
+    public List<ContratDTO> rechercherContratsParClient(String nom, String prenom) {
+        String nomRecherche = AssociationLookup.requireText(nom, "Le nom", 255);
+        String prenomRecherche = AssociationLookup.requireText(prenom, "Le prénom", 255);
+        return repository.findAllByReservation_Client_NomIgnoreCaseAndReservation_Client_PrenomIgnoreCaseOrderByIdContratAsc(
+                nomRecherche, prenomRecherche).stream().map(mapper::toDTO).toList();
+    }
+
+    @Override
+    public List<ContratEcheanceDTO> rechercherContratsSousHeures(int heures) {
+        if (heures <= 0) {
+            throw new IllegalArgumentException("Le nombre d'heures doit être strictement positif");
+        }
+        // Les fins de locations sont stockées sans heure. On conserve la convention
+        // de l'atelier 8 : toutes les dates civiles de la fenêtre sont incluses.
+        ZonedDateTime maintenant = ZonedDateTime.now(ZoneId.of("Africa/Tunis"));
+        return repository.findContratsArrivantAEcheance(
+                StatutReservation.CONFIRMEE,
+                maintenant.toLocalDate(), maintenant.plusHours(heures).toLocalDate());
     }
 }

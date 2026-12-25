@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.service;
 
+import tn.esprit.autoloc.dto.ClientClassementDTO;
+
 import java.util.List;
 
 import tn.esprit.autoloc.dto.ClientDTO;
@@ -14,4 +16,6 @@ public interface IClientService {
     ClientDTO update(Long id, ClientDTO client);
 
     void deleteById(Long id);
+
+    List<ClientClassementDTO> top5ClientsParReservations();
 }

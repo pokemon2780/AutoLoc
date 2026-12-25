@@ -1,5 +1,10 @@
 package tn.esprit.autoloc.service;
 
+import java.time.LocalDate;
+import tn.esprit.autoloc.domain.CategorieVehicule;
+import tn.esprit.autoloc.domain.StatutReservation;
+import tn.esprit.autoloc.domain.StatutVehicule;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
@@ -133,5 +138,19 @@ public class VehiculeServiceImpl implements IVehiculeService {
         }
         maintenanceRepository.saveAndFlush(maintenance);
         return mapper.toDTO(vehicule);
+    }
+
+    @Override
+    public List<VehiculeDTO> rechercherVehiculesDisponibles(String ville, CategorieVehicule categorie,
+                                                            LocalDate dateDebut, LocalDate dateFin) {
+        String villeRecherche = AssociationLookup.requireText(ville, "La ville", 255);
+        if (categorie == null) {
+            throw new IllegalArgumentException("La catégorie est obligatoire");
+        }
+        AssociationLookup.requirePeriod(dateDebut, dateFin);
+        return repository.rechercherVehiculesDisponibles(villeRecherche, categorie, dateDebut, dateFin,
+                        StatutVehicule.DISPONIBLE,
+                        List.of(StatutReservation.CONFIRMEE, StatutReservation.EN_ATTENTE))
+                .stream().map(mapper::toDTO).toList();
     }
 }

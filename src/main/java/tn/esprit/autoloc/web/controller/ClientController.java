@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.web.controller;
 
+import tn.esprit.autoloc.dto.ClientClassementDTO;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -70,5 +72,12 @@ public class ClientController {
             @Parameter(description = "Identifiant du client")
             @PathVariable Long id) {
         service.deleteById(id);
+    }
+
+    @Operation(summary = "Atelier 9 - Top 5 des clients par nombre de réservations (JPQL)")
+    @ApiResponse(responseCode = "200", description = "Classement décroissant, cinq clients maximum")
+    @GetMapping("/top5")
+    public List<ClientClassementDTO> top5ClientsParReservations() {
+        return service.top5ClientsParReservations();
     }
 }

@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.service;
 
+import tn.esprit.autoloc.dto.ContratEcheanceDTO;
+
 import java.util.List;
 import java.time.LocalDate;
 
@@ -22,4 +24,8 @@ public interface IContratService {
     ContratDTO removePaiement(Long contratId, Long paiementId);
 
     ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin);
+
+    List<ContratDTO> rechercherContratsParClient(String nom, String prenom);
+
+    List<ContratEcheanceDTO> rechercherContratsSousHeures(int heures);
 }

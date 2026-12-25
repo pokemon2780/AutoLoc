@@ -1,5 +1,8 @@
 package tn.esprit.autoloc.web.controller;
 
+import java.math.BigDecimal;
+import tn.esprit.autoloc.dto.ChiffreAffairesAgenceDTO;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -70,5 +73,20 @@ public class AgenceController {
             @Parameter(description = "Identifiant de l'agence")
             @PathVariable Long id) {
         service.deleteById(id);
+    }
+
+    @Operation(summary = "Atelier 9 - Agences avec un contrat supérieur à un montant (keyword)")
+    @ApiResponse(responseCode = "200", description = "Agences correspondantes sans doublon")
+    @ApiResponse(responseCode = "400", description = "Montant invalide")
+    @GetMapping("/contrats-superieurs")
+    public List<AgenceDTO> rechercherAgencesParMontantContrat(@RequestParam("montant") BigDecimal montant) {
+        return service.rechercherAgencesParMontantContrat(montant);
+    }
+
+    @Operation(summary = "Atelier 9 - Chiffre d'affaires par agence (JPQL)")
+    @ApiResponse(responseCode = "200", description = "Somme des montants des contrats par agence")
+    @GetMapping("/chiffre-affaires")
+    public List<ChiffreAffairesAgenceDTO> calculerChiffreAffairesParAgence() {
+        return service.calculerChiffreAffairesParAgence();
     }
 }

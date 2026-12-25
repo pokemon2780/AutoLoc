@@ -1,0 +1,610 @@
+{
+  "info": {
+    "name": "AutoLoc - Atelier 9 (Keyword et JPQL)",
+    "description": "Utiliser uniquement une base locale de développement. Exécuter la préparation puis les sept requêtes (Run collection). La préparation crée des données uniques à chaque exécution; aucun effacement automatique. Les requêtes GET ne modifient pas les données. Les résultats de test supposent les variables par défaut.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "a9Ville",
+      "value": "Tunis"
+    },
+    {
+      "key": "a9Categorie",
+      "value": "CITADINE"
+    },
+    {
+      "key": "a9Montant",
+      "value": "500"
+    },
+    {
+      "key": "a9Heures",
+      "value": "48"
+    },
+    {
+      "key": "a9Prenom",
+      "value": "Ahmed"
+    },
+    {
+      "key": "a9Suffix",
+      "value": ""
+    },
+    {
+      "key": "a9Nom",
+      "value": ""
+    },
+    {
+      "key": "a9DateDebut",
+      "value": ""
+    },
+    {
+      "key": "a9DateFin",
+      "value": ""
+    },
+    {
+      "key": "a9AgenceId",
+      "value": ""
+    },
+    {
+      "key": "a9ClientId",
+      "value": ""
+    },
+    {
+      "key": "a9VehiculeBloqueId",
+      "value": ""
+    },
+    {
+      "key": "a9VehiculeLibreId",
+      "value": ""
+    },
+    {
+      "key": "a9ReservationId",
+      "value": ""
+    },
+    {
+      "key": "a9ContratId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Préparation des données (base de test)",
+      "item": [
+        {
+          "name": "Préparer une agence unique",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\":\"Agence A9 {{a9Suffix}}\",\"ville\":\"{{a9Ville}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/agences"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const suffix = Date.now().toString(36).toUpperCase();",
+                  "  const tunisie = Date.now() + 3600000;",
+                  "  const date = ms => new Date(ms).toISOString().slice(0, 10);",
+                  "  pm.collectionVariables.set('a9Suffix', suffix);",
+                  "  pm.collectionVariables.set('a9Nom', 'Atelier9-' + suffix);",
+                  "  pm.collectionVariables.set('a9DateDebut', date(tunisie));",
+                  "  pm.collectionVariables.set('a9DateFin', date(tunisie + 86400000));",
+                  "  ['a9AgenceId','a9ClientId','a9VehiculeBloqueId','a9VehiculeLibreId','a9ReservationId','a9ContratId'].forEach(k => pm.collectionVariables.unset(k));",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "  if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test('idAgence retourné', () => pm.expect(data.idAgence).to.be.a('number'));",
+                  "    pm.collectionVariables.set('a9AgenceId', String(data.idAgence));",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Préparer un client unique",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\":\"{{a9Nom}}\",\"prenom\":\"{{a9Prenom}}\",\"email\":\"a9-{{a9Suffix}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/clients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "  if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test('idClient retourné', () => pm.expect(data.idClient).to.be.a('number'));",
+                  "    pm.collectionVariables.set('a9ClientId', String(data.idClient));",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un véhicule avec réservation à venir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"immatriculation\":\"A9B-{{a9Suffix}}\",\"marque\":\"Renault\",\"modele\":\"Clio\",\"categorie\":\"{{a9Categorie}}\",\"tarifJournalier\":100,\"statut\":\"DISPONIBLE\",\"idAgence\":{{a9AgenceId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/vehicules"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "  if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test('idVehicule retourné', () => pm.expect(data.idVehicule).to.be.a('number'));",
+                  "    pm.collectionVariables.set('a9VehiculeBloqueId', String(data.idVehicule));",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un véhicule libre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"immatriculation\":\"A9L-{{a9Suffix}}\",\"marque\":\"Peugeot\",\"modele\":\"208\",\"categorie\":\"{{a9Categorie}}\",\"tarifJournalier\":100,\"statut\":\"DISPONIBLE\",\"idAgence\":{{a9AgenceId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/vehicules"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "  if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test('idVehicule retourné', () => pm.expect(data.idVehicule).to.be.a('number'));",
+                  "    pm.collectionVariables.set('a9VehiculeLibreId', String(data.idVehicule));",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer la réservation confirmée et son contrat valide de 750",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateDebut\":\"{{a9DateDebut}}\",\"dateFin\":\"{{a9DateFin}}\",\"statut\":\"CONFIRMEE\",\"idClient\":{{a9ClientId}},\"idVehicule\":{{a9VehiculeBloqueId}},\"dateSignature\":\"{{a9DateDebut}}\",\"montantTotal\":750,\"valide\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reservations/avec-contrat"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "  if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test('idReservation retourné', () => pm.expect(data.idReservation).to.be.a('number'));",
+                  "    pm.collectionVariables.set('a9ReservationId', String(data.idReservation));",
+                  "    pm.test('idContrat retourné', () => pm.expect(data.idContrat).to.be.a('number'));",
+                  "    pm.collectionVariables.set('a9ContratId', String(data.idContrat));",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 - Requêtes keyword",
+      "item": [
+        {
+          "name": "K1 - Contrats du client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contrats/par-client?nom={{a9Nom}}&prenom={{a9Prenom}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contrats",
+                "par-client"
+              ],
+              "query": [
+                {
+                  "key": "nom",
+                  "value": "{{a9Nom}}"
+                },
+                {
+                  "key": "prenom",
+                  "value": "{{a9Prenom}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('Donnée de test trouvée', () => pm.expect(data.some(x => x.idContrat === Number(pm.collectionVariables.get('a9ContratId')))).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K2 - Réservations par client et véhicule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/recherche?idClient={{a9ClientId}}&idVehicule={{a9VehiculeBloqueId}}&dateDebut={{a9DateDebut}}&dateFin={{a9DateFin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "recherche"
+              ],
+              "query": [
+                {
+                  "key": "idClient",
+                  "value": "{{a9ClientId}}"
+                },
+                {
+                  "key": "idVehicule",
+                  "value": "{{a9VehiculeBloqueId}}"
+                },
+                {
+                  "key": "dateDebut",
+                  "value": "{{a9DateDebut}}"
+                },
+                {
+                  "key": "dateFin",
+                  "value": "{{a9DateFin}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('Donnée de test trouvée', () => pm.expect(data.some(x => x.idReservation === Number(pm.collectionVariables.get('a9ReservationId')))).to.eql(true));",
+                  "  pm.test('Tri dateFin décroissant', () => pm.expect(data.every((x,i) => i===0 || data[i-1].dateFin >= x.dateFin)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K3 - Agences dont un contrat dépasse le montant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/agences/contrats-superieurs?montant={{a9Montant}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agences",
+                "contrats-superieurs"
+              ],
+              "query": [
+                {
+                  "key": "montant",
+                  "value": "{{a9Montant}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('Donnée de test trouvée', () => pm.expect(data.some(x => x.idAgence === Number(pm.collectionVariables.get('a9AgenceId')))).to.eql(true));",
+                  "  pm.test('Agences sans doublon', () => pm.expect(new Set(data.map(x => x.idAgence)).size).to.eql(data.length));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Requêtes JPQL",
+      "item": [
+        {
+          "name": "J1 - Véhicules disponibles sans chevauchement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicules/disponibles?ville={{a9Ville}}&categorie={{a9Categorie}}&dateDebut={{a9DateDebut}}&dateFin={{a9DateFin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "disponibles"
+              ],
+              "query": [
+                {
+                  "key": "ville",
+                  "value": "{{a9Ville}}"
+                },
+                {
+                  "key": "categorie",
+                  "value": "{{a9Categorie}}"
+                },
+                {
+                  "key": "dateDebut",
+                  "value": "{{a9DateDebut}}"
+                },
+                {
+                  "key": "dateFin",
+                  "value": "{{a9DateFin}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('Donnée de test trouvée', () => pm.expect(data.some(x => x.idVehicule === Number(pm.collectionVariables.get('a9VehiculeLibreId')))).to.eql(true));",
+                  "  pm.test('Véhicule réservé exclu', () => pm.expect(data.some(x => x.idVehicule === Number(pm.collectionVariables.get('a9VehiculeBloqueId')))).to.eql(false));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "J2 - Chiffre d'affaires par agence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/agences/chiffre-affaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agences",
+                "chiffre-affaires"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('CA de l’agence de test = 750', () => pm.expect(Number(data.find(x => x.idAgence === Number(pm.collectionVariables.get('a9AgenceId'))).chiffreAffaires)).to.eql(750));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "J3 - Échéances sous N heures",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contrats/echeances?heures={{a9Heures}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contrats",
+                "echeances"
+              ],
+              "query": [
+                {
+                  "key": "heures",
+                  "value": "{{a9Heures}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('Donnée de test trouvée', () => pm.expect(data.some(x => x.idContrat === Number(pm.collectionVariables.get('a9ContratId')))).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "J4 - Top 5 des clients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clients/top5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clients",
+                "top5"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Réponse DTO sous forme de liste', () => pm.expect(data).to.be.an('array'));",
+                  "  pm.test('Au maximum cinq clients', () => pm.expect(data.length).to.be.at.most(5));",
+                  "  pm.test('Classement décroissant', () => pm.expect(data.every((x,i) => i===0 || data[i-1].nombreReservations >= x.nombreReservations)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

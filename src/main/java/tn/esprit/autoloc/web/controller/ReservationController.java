@@ -1,5 +1,8 @@
 package tn.esprit.autoloc.web.controller;
 
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -90,5 +93,17 @@ public class ReservationController {
     public ReservationResponseDTO creerReservationEtContratAssocie(
             @Valid @RequestBody ReservationWithContratRequestDTO requestDTO) {
         return service.creerReservationEtContratAssocie(requestDTO);
+    }
+
+    @Operation(summary = "Atelier 9 - Réservations par client, véhicule et date de fin (keyword)")
+    @ApiResponse(responseCode = "200", description = "Réservations triées par date de fin décroissante")
+    @ApiResponse(responseCode = "400", description = "Identifiants ou dates invalides")
+    @GetMapping("/recherche")
+    public List<ReservationDTO> rechercherReservations(
+            @RequestParam("idClient") Long idClient,
+            @RequestParam("idVehicule") Long idVehicule,
+            @RequestParam("dateDebut") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam("dateFin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return service.rechercherReservations(idClient, idVehicule, dateDebut, dateFin);
     }
 }

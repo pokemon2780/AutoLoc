@@ -27,4 +27,8 @@ public interface IContratRepository
             @Param("statut") StatutReservation statut,
             @Param("dateDebut") LocalDate dateDebut,
             @Param("dateFin") LocalDate dateFin);
+
+    // Requête dérivée (keyword) : Contrat -> Reservation -> Client.
+    List<Contrat> findAllByReservation_Client_NomIgnoreCaseAndReservation_Client_PrenomIgnoreCaseOrderByIdContratAsc(
+            String nom, String prenom);
 }

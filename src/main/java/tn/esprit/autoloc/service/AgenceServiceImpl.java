@@ -1,5 +1,8 @@
 package tn.esprit.autoloc.service;
 
+import java.math.BigDecimal;
+import tn.esprit.autoloc.dto.ChiffreAffairesAgenceDTO;
+
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -70,5 +73,19 @@ public class AgenceServiceImpl implements IAgenceService {
         if (agence.getNom() == null || agence.getNom().isBlank()) {
             throw new IllegalArgumentException("Le nom de l'agence est obligatoire");
         }
+    }
+
+    @Override
+    public List<AgenceDTO> rechercherAgencesParMontantContrat(BigDecimal montant) {
+        if (montant == null || montant.signum() < 0) {
+            throw new IllegalArgumentException("Le montant doit être positif ou nul");
+        }
+        return repository.findDistinctByVehicules_Reservations_Contrat_MontantTotalGreaterThan(montant)
+                .stream().map(mapper::toDTO).toList();
+    }
+
+    @Override
+    public List<ChiffreAffairesAgenceDTO> calculerChiffreAffairesParAgence() {
+        return repository.calculerChiffreAffairesParAgence();
     }
 }

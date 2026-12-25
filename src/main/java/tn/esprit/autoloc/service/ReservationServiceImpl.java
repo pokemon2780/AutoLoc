@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.service;
 
+import java.time.LocalDate;
+
 import java.util.List;
 import jakarta.validation.Validator;
 import jakarta.validation.ConstraintViolationException;
@@ -161,5 +163,15 @@ public class ReservationServiceImpl implements IReservationService {
         if (!client.getReservations().contains(reservation)) {
             client.getReservations().add(reservation);
         }
+    }
+
+    @Override
+    public List<ReservationDTO> rechercherReservations(Long idClient, Long idVehicule,
+                                                       LocalDate dateDebut, LocalDate dateFin) {
+        AssociationLookup.requireId(idClient, "idClient");
+        AssociationLookup.requireId(idVehicule, "idVehicule");
+        AssociationLookup.requirePeriod(dateDebut, dateFin);
+        return repository.findAllByClient_IdClientAndVehicule_IdVehiculeAndDateFinBetweenOrderByDateFinDescIdReservationDesc(
+                idClient, idVehicule, dateDebut, dateFin).stream().map(mapper::toDTO).toList();
     }
 }

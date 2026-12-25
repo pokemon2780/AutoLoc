@@ -1,5 +1,8 @@
 package tn.esprit.autoloc.service;
 
+import org.springframework.data.domain.PageRequest;
+import tn.esprit.autoloc.dto.ClientClassementDTO;
+
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -71,5 +74,10 @@ public class ClientServiceImpl implements IClientService {
                 || client.getEmail() == null || client.getEmail().isBlank()) {
             throw new IllegalArgumentException("Le nom et l'e-mail du client sont obligatoires");
         }
+    }
+
+    @Override
+    public List<ClientClassementDTO> top5ClientsParReservations() {
+        return repository.classerClientsParNombreReservations(PageRequest.of(0, 5));
     }
 }

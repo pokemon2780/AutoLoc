@@ -1,5 +1,9 @@
 package tn.esprit.autoloc.web.controller;
 
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import tn.esprit.autoloc.domain.CategorieVehicule;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -93,5 +97,17 @@ public class VehiculeController {
             @RequestParam("description") String description,
             @RequestParam("immatriculation") String immatriculation) {
         return service.affecterMaintenanceAvehicule(description, immatriculation);
+    }
+
+    @Operation(summary = "Atelier 9 - Véhicules disponibles par ville, catégorie et période (JPQL)")
+    @ApiResponse(responseCode = "200", description = "Véhicules disponibles sans réservation chevauchante")
+    @ApiResponse(responseCode = "400", description = "Ville, catégorie ou période invalide")
+    @GetMapping("/disponibles")
+    public List<VehiculeDTO> rechercherVehiculesDisponibles(
+            @RequestParam("ville") String ville,
+            @RequestParam("categorie") CategorieVehicule categorie,
+            @RequestParam("dateDebut") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam("dateFin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return service.rechercherVehiculesDisponibles(ville, categorie, dateDebut, dateFin);
     }
 }

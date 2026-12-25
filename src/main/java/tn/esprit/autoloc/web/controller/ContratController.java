@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.web.controller;
 
+import tn.esprit.autoloc.dto.ContratEcheanceDTO;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -85,5 +87,23 @@ public class ContratController {
             @RequestParam("dateDebut") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
             @RequestParam("dateFin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
         return service.affecterContratAReservation(dateSignature, dateDebut, dateFin);
+    }
+
+    @Operation(summary = "Atelier 9 - Contrats d'un client par nom et prénom (keyword)")
+    @ApiResponse(responseCode = "200", description = "Contrats correspondants")
+    @ApiResponse(responseCode = "400", description = "Nom ou prénom invalide")
+    @GetMapping("/par-client")
+    public List<ContratDTO> rechercherContratsParClient(@RequestParam("nom") String nom,
+                                                       @RequestParam("prenom") String prenom) {
+        return service.rechercherContratsParClient(nom, prenom);
+    }
+
+    @Operation(summary = "Atelier 9 - Contrats arrivant à échéance sous N heures (JPQL)",
+            description = "La date de fin est une LocalDate : les dates civiles de la fenêtre sont incluses.")
+    @ApiResponse(responseCode = "200", description = "Contrats arrivant à échéance")
+    @ApiResponse(responseCode = "400", description = "Nombre d'heures invalide")
+    @GetMapping("/echeances")
+    public List<ContratEcheanceDTO> rechercherContratsSousHeures(@RequestParam("heures") int heures) {
+        return service.rechercherContratsSousHeures(heures);
     }
 }

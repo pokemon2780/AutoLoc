@@ -18,4 +18,7 @@ public interface IReservationRepository
 
     boolean existsByVehicule_IdVehiculeAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThan(
             Long idVehicule, StatutReservation statut, LocalDate dateDebut, LocalDate dateFin);
+
+    List<Reservation> findAllByClient_IdClientAndVehicule_IdVehiculeAndDateFinBetweenOrderByDateFinDescIdReservationDesc(
+            Long idClient, Long idVehicule, LocalDate dateDebut, LocalDate dateFin);
 }
