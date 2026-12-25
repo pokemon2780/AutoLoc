@@ -1,0 +1,957 @@
+{
+  "info": {
+    "name": "AutoLoc - Atelier 7 (Associations)",
+    "description": "Exécuter les groupes dans l'ordre sur une base locale de développement. Les six ressources initiales sont créées avec des identifiants et critères dynamiques. Effectuer les captures avant le nettoyage; le nettoyage ne vise que les IDs capturés lors de créations réussies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Préparation des données",
+      "item": [
+        {
+          "name": "01 - Créer client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"{{a7Nom}}\",\n  \"prenom\": \"Salma\",\n  \"email\": \"{{a7Email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const token = pm.variables.replaceIn('{{$guid}}').slice(0, 8);",
+                  "['a7ClientId','a7VehiculeId','a7EquipementId','a7MaintenanceId','a7ReservationId','a7ContratId','a7ReservationComboId','a7ContratComboId'].forEach(k => pm.collectionVariables.unset(k));",
+                  "pm.collectionVariables.set('a7Nom', 'Client-A7-' + token);",
+                  "pm.collectionVariables.set('a7Email', token + '@example.com');",
+                  "pm.collectionVariables.set('a7Immatriculation', 'A7-' + token);",
+                  "pm.collectionVariables.set('a7Description', 'Vidange-A7-' + token);",
+                  "const start = Date.UTC(2040, 0, 1) + Math.floor(Math.random() * 36500) * 86400000;",
+                  "const iso = offset => new Date(start + offset * 86400000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('a7DateSignature', iso(-1));",
+                  "pm.collectionVariables.set('a7DateDebut', iso(0));",
+                  "pm.collectionVariables.set('a7DateFin', iso(3));",
+                  "pm.collectionVariables.set('a7DateDebutCombo', iso(4));",
+                  "pm.collectionVariables.set('a7DateFinCombo', iso(8));",
+                  "pm.collectionVariables.set('a7DateSignatureCombo', iso(2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7ClientId\", pm.response.json().idClient); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Créer véhicule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/vehicules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"immatriculation\": \"{{a7Immatriculation}}\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"208\",\n  \"categorie\": \"CITADINE\",\n  \"tarifJournalier\": 90,\n  \"statut\": \"DISPONIBLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7VehiculeId\", pm.response.json().idVehicule); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Créer équipement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/equipements",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"libelle\": \"GPS Atelier 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7EquipementId\", pm.response.json().idEquipement); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Créer maintenance sans véhicule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/maintenances",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateDebut\": \"{{a7DateDebut}}\",\n  \"dateFin\": \"{{a7DateFin}}\",\n  \"description\": \"{{a7Description}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7MaintenanceId\", pm.response.json().idMaintenance); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Créer réservation sans client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateDebut\": \"{{a7DateDebut}}\",\n  \"dateFin\": \"{{a7DateFin}}\",\n  \"statut\": \"EN_ATTENTE\",\n  \"idVehicule\": {{a7VehiculeId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7ReservationId\", pm.response.json().idReservation); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Créer contrat sans réservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contrats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateSignature\": \"{{a7DateSignature}}\",\n  \"montantTotal\": 360,\n  \"valide\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ReservationId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7ContratId\", pm.response.json().idContrat); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Les cinq services",
+      "item": [
+        {
+          "name": "1 - affecterReservationAClient",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{a7ReservationId}}/affecter-client?nom={{a7Nom}}&prenom=Salma"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ReservationId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idReservation correspond\", () => pm.expect(pm.response.json().idReservation).to.eql(Number(pm.collectionVariables.get(\"a7ReservationId\"))));",
+                  "pm.test(\"idClient correspond\", () => pm.expect(pm.response.json().idClient).to.eql(Number(pm.collectionVariables.get(\"a7ClientId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 - affecterVehiculeAEquipement",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehicules/{{a7VehiculeId}}/equipements/{{a7EquipementId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7EquipementId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idsEquipements contient l'identifiant\", () => pm.expect(pm.response.json().idsEquipements).to.include(Number(pm.collectionVariables.get(\"a7EquipementId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 bis - Affectation répétée sans doublon",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehicules/{{a7VehiculeId}}/equipements/{{a7EquipementId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7EquipementId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Un seul lien', () => pm.expect(pm.response.json().idsEquipements).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 - affecterMaintenanceAvehicule",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehicules/affecter-maintenance?description={{a7Description}}&immatriculation={{a7Immatriculation}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7MaintenanceId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idsMaintenances contient l'identifiant\", () => pm.expect(pm.response.json().idsMaintenances).to.include(Number(pm.collectionVariables.get(\"a7MaintenanceId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4 - affecterContratAReservation",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/contrats/affecter-reservation?dateSignature={{a7DateSignature}}&dateDebut={{a7DateDebut}}&dateFin={{a7DateFin}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ContratId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7ReservationId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idContrat correspond\", () => pm.expect(pm.response.json().idContrat).to.eql(Number(pm.collectionVariables.get(\"a7ContratId\"))));",
+                  "pm.test(\"idReservation correspond\", () => pm.expect(pm.response.json().idReservation).to.eql(Number(pm.collectionVariables.get(\"a7ReservationId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5 - creerReservationEtContratAssocie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/avec-contrat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateDebut\": \"{{a7DateDebutCombo}}\",\n  \"dateFin\": \"{{a7DateFinCombo}}\",\n  \"statut\": \"CONFIRMEE\",\n  \"idClient\": {{a7ClientId}},\n  \"idVehicule\": {{a7VehiculeId}},\n  \"dateSignature\": \"{{a7DateSignatureCombo}}\",\n  \"montantTotal\": 450,\n  \"valide\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7ReservationComboId\", pm.response.json().idReservation); }",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"a7ContratComboId\", pm.response.json().idContrat); }",
+                  "pm.test(\"idClient correspond\", () => pm.expect(pm.response.json().idClient).to.eql(Number(pm.collectionVariables.get(\"a7ClientId\"))));",
+                  "pm.test(\"idVehicule correspond\", () => pm.expect(pm.response.json().idVehicule).to.eql(Number(pm.collectionVariables.get(\"a7VehiculeId\"))));",
+                  "pm.test('Deux identifiants générés', () => { pm.expect(pm.response.json().idReservation).to.be.a('number'); pm.expect(pm.response.json().idContrat).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Vérifications et erreurs",
+      "item": [
+        {
+          "name": "GET - Réservation affectée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{a7ReservationId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ReservationId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idClient correspond\", () => pm.expect(pm.response.json().idClient).to.eql(Number(pm.collectionVariables.get(\"a7ClientId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Équipement et maintenance du véhicule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehicules/{{a7VehiculeId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idsEquipements contient l'identifiant\", () => pm.expect(pm.response.json().idsEquipements).to.include(Number(pm.collectionVariables.get(\"a7EquipementId\"))));",
+                  "pm.test(\"idsMaintenances contient l'identifiant\", () => pm.expect(pm.response.json().idsMaintenances).to.include(Number(pm.collectionVariables.get(\"a7MaintenanceId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Maintenance affectée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/maintenances/{{a7MaintenanceId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7MaintenanceId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idVehicule correspond\", () => pm.expect(pm.response.json().idVehicule).to.eql(Number(pm.collectionVariables.get(\"a7VehiculeId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Contrat affecté",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/contrats/{{a7ContratId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ContratId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idReservation correspond\", () => pm.expect(pm.response.json().idReservation).to.eql(Number(pm.collectionVariables.get(\"a7ReservationId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Contrat créé avec la réservation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/contrats/{{a7ContratComboId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ContratComboId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"idReservation correspond\", () => pm.expect(pm.response.json().idReservation).to.eql(Number(pm.collectionVariables.get(\"a7ReservationComboId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 - Montant invalide",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservations/avec-contrat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateDebut\": \"{{a7DateDebutCombo}}\",\n  \"dateFin\": \"{{a7DateFinCombo}}\",\n  \"statut\": \"CONFIRMEE\",\n  \"idClient\": {{a7ClientId}},\n  \"idVehicule\": {{a7VehiculeId}},\n  \"dateSignature\": \"{{a7DateSignatureCombo}}\",\n  \"montantTotal\": -1,\n  \"valide\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test('Erreur de validation', () => pm.expect(pm.response.json().erreurs).to.have.property('montantTotal'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 - Équipement introuvable",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehicules/{{a7VehiculeId}}/equipements/9223372036854775807"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test('Erreur structurée', () => pm.expect(pm.response.json().statut).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Nettoyage (optionnel, après captures)",
+      "item": [
+        {
+          "name": "DELETE - Contrat combiné",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/contrats/{{a7ContratComboId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ContratComboId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7ContratComboId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Contrat",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/contrats/{{a7ContratId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ContratId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7ContratId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Réservation combinée",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{a7ReservationComboId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ReservationComboId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7ReservationComboId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Réservation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{a7ReservationId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ReservationId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7ReservationId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Maintenance",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/maintenances/{{a7MaintenanceId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7MaintenanceId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7MaintenanceId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Véhicule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehicules/{{a7VehiculeId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7VehiculeId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7VehiculeId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Équipement",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/equipements/{{a7EquipementId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7EquipementId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7EquipementId\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Client",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/clients/{{a7ClientId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"a7ClientId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) { pm.collectionVariables.unset(\"a7ClientId\"); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

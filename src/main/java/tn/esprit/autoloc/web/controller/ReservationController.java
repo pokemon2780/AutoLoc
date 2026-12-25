@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.dto.ReservationDTO;
+import tn.esprit.autoloc.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.dto.ReservationWithContratRequestDTO;
 import tn.esprit.autoloc.service.IReservationService;
 
 @RestController
@@ -64,5 +66,29 @@ public class ReservationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.deleteById(id);
+    }
+
+    @Operation(summary = "Affecter une réservation à un client par nom et prénom")
+    @ApiResponse(responseCode = "200", description = "Réservation affectée")
+    @ApiResponse(responseCode = "400", description = "Paramètres invalides")
+    @ApiResponse(responseCode = "404", description = "Réservation ou client introuvable")
+    @ApiResponse(responseCode = "409", description = "Plusieurs clients correspondent")
+    @PutMapping("/{idReservation}/affecter-client")
+    public ReservationResponseDTO affecterReservationAClient(
+            @PathVariable("idReservation") Long idReservation,
+            @RequestParam("nom") String nom,
+            @RequestParam("prenom") String prenom) {
+        return service.affecterReservationAClient(idReservation, nom, prenom);
+    }
+
+    @Operation(summary = "Créer une réservation et son contrat dans une transaction")
+    @ApiResponse(responseCode = "201", description = "Réservation et contrat créés")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "404", description = "Client ou véhicule introuvable")
+    @PostMapping("/avec-contrat")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReservationResponseDTO creerReservationEtContratAssocie(
+            @Valid @RequestBody ReservationWithContratRequestDTO requestDTO) {
+        return service.creerReservationEtContratAssocie(requestDTO);
     }
 }

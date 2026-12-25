@@ -1,6 +1,9 @@
 package tn.esprit.autoloc.mapper;
 
+import java.util.Objects;
 import org.springframework.stereotype.Component;
+import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.domain.Maintenance;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.dto.VehiculeDTO;
 
@@ -20,6 +23,10 @@ public class VehiculeMapper {
         dto.setTarifJournalier(entity.getTarifJournalier());
         dto.setStatut(entity.getStatut());
         dto.setIdAgence(entity.getAgence() == null ? null : entity.getAgence().getIdAgence());
+        dto.setIdsEquipements(entity.getEquipements().stream()
+                .map(Equipement::getIdEquipement).filter(Objects::nonNull).sorted().toList());
+        dto.setIdsMaintenances(entity.getMaintenances().stream()
+                .map(Maintenance::getIdMaintenance).filter(Objects::nonNull).sorted().toList());
         return dto;
     }
 

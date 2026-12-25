@@ -7,11 +7,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.domain.Maintenance;
 import tn.esprit.autoloc.dto.VehiculeDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.mapper.VehiculeMapper;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.IEquipementRepository;
+import tn.esprit.autoloc.repository.IMaintenanceRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +25,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
     private final IVehiculeRepository repository;
     private final IAgenceRepository agenceRepository;
     private final VehiculeMapper mapper;
+    private final IEquipementRepository equipementRepository;
+    private final IMaintenanceRepository maintenanceRepository;
 
     @Override
     public List<VehiculeDTO> findAll() {
@@ -83,5 +89,49 @@ public class VehiculeServiceImpl implements IVehiculeService {
                 || vehicule.getTarifJournalier().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Le tarif journalier doit etre positif ou nul");
         }
+    }
+
+    @Override
+    @Transactional
+    public VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement) {
+        AssociationLookup.requireId(idVehicule, "idVehicule");
+        AssociationLookup.requireId(idEquipement, "idEquipement");
+        Vehicule vehicule = findEntityById(idVehicule);
+        Equipement equipement = equipementRepository.findById(idEquipement)
+                .orElseThrow(() -> new ResourceNotFoundException("Equipement", idEquipement));
+
+        // Vehicule est propriétaire de la table de jointure ; pas de doublon.
+        if (!vehicule.getEquipements().contains(equipement)) {
+            vehicule.getEquipements().add(equipement);
+        }
+        if (!equipement.getVehicules().contains(vehicule)) {
+            equipement.getVehicules().add(vehicule);
+        }
+        return mapper.toDTO(repository.saveAndFlush(vehicule));
+    }
+
+    @Override
+    @Transactional
+    public VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation) {
+        String descriptionRecherche = AssociationLookup.requireText(description, "La description", 255);
+        String immatriculationRecherche = AssociationLookup.requireText(immatriculation, "L'immatriculation", 20);
+        Maintenance maintenance = AssociationLookup.unique(
+                maintenanceRepository.findAllByDescriptionIgnoreCase(descriptionRecherche),
+                "la maintenance " + descriptionRecherche);
+        Vehicule vehicule = AssociationLookup.unique(
+                repository.findAllByImmatriculationIgnoreCase(immatriculationRecherche),
+                "le véhicule " + immatriculationRecherche);
+
+        Vehicule ancien = maintenance.getVehicule();
+        if (ancien != null && ancien != vehicule) {
+            ancien.getMaintenances().remove(maintenance);
+        }
+        // Maintenance est propriétaire de la relation ManyToOne.
+        maintenance.setVehicule(vehicule);
+        if (!vehicule.getMaintenances().contains(maintenance)) {
+            vehicule.getMaintenances().add(maintenance);
+        }
+        maintenanceRepository.saveAndFlush(maintenance);
+        return mapper.toDTO(vehicule);
     }
 }

@@ -1,15 +1,23 @@
 package tn.esprit.autoloc.service;
 
 import java.util.List;
+import jakarta.validation.Validator;
+import jakarta.validation.ConstraintViolationException;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Reservation;
+import tn.esprit.autoloc.domain.Client;
+import tn.esprit.autoloc.domain.Contrat;
+import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.dto.ReservationDTO;
+import tn.esprit.autoloc.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.dto.ReservationWithContratRequestDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.mapper.ReservationMapper;
 import tn.esprit.autoloc.repository.IReservationRepository;
+import tn.esprit.autoloc.repository.IContratRepository;
 import tn.esprit.autoloc.repository.IClientRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 
@@ -22,6 +30,8 @@ public class ReservationServiceImpl implements IReservationService {
     private final IClientRepository clientRepository;
     private final IVehiculeRepository vehiculeRepository;
     private final ReservationMapper mapper;
+    private final IContratRepository contratRepository;
+    private final Validator validator;
 
     @Override
     public List<ReservationDTO> findAll() {
@@ -88,6 +98,68 @@ public class ReservationServiceImpl implements IReservationService {
                 && reservation.getDateFin() != null
                 && reservation.getDateFin().isBefore(reservation.getDateDebut())) {
             throw new IllegalArgumentException("La date de fin doit suivre la date de debut");
+        }
+    }
+
+    @Override
+    @Transactional
+    public ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom) {
+        AssociationLookup.requireId(idReservation, "idReservation");
+        String nomRecherche = AssociationLookup.requireText(nom, "Le nom", 255);
+        String prenomRecherche = AssociationLookup.requireText(prenom, "Le prénom", 255);
+        Reservation reservation = findEntityById(idReservation);
+        Client client = AssociationLookup.unique(
+                clientRepository.findAllByNomIgnoreCaseAndPrenomIgnoreCase(nomRecherche, prenomRecherche),
+                "le client " + nomRecherche + " " + prenomRecherche);
+        associerClient(reservation, client);
+        return mapper.toResponseDTO(repository.saveAndFlush(reservation));
+    }
+
+    @Override
+    @Transactional
+    public ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO) {
+        if (requestDTO == null) {
+            throw new IllegalArgumentException("Les données de réservation et de contrat sont obligatoires");
+        }
+        var violations = validator.validate(requestDTO);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+
+        Client client = clientRepository.findById(requestDTO.getIdClient())
+                .orElseThrow(() -> new ResourceNotFoundException("Client", requestDTO.getIdClient()));
+        Vehicule vehicule = vehiculeRepository.findById(requestDTO.getIdVehicule())
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", requestDTO.getIdVehicule()));
+
+        Reservation reservation = new Reservation();
+        reservation.setDateDebut(requestDTO.getDateDebut());
+        reservation.setDateFin(requestDTO.getDateFin());
+        reservation.setStatut(requestDTO.getStatut());
+        // Le côté propriétaire de ces relations contient les clés étrangères.
+        reservation.setClient(client);
+        reservation.setVehicule(vehicule);
+        Reservation saved = repository.saveAndFlush(reservation);
+
+        Contrat contrat = new Contrat();
+        contrat.setDateSignature(requestDTO.getDateSignature());
+        contrat.setMontantTotal(requestDTO.getMontantTotal());
+        contrat.setValide(requestDTO.isValide());
+        contrat.setReservation(saved);
+        saved.setContrat(contrat);
+        Contrat savedContrat = contratRepository.saveAndFlush(contrat);
+        saved.setContrat(savedContrat);
+
+        return mapper.toResponseDTO(saved);
+    }
+
+    private void associerClient(Reservation reservation, Client client) {
+        Client ancien = reservation.getClient();
+        if (ancien != null && ancien != client) {
+            ancien.getReservations().remove(reservation);
+        }
+        reservation.setClient(client);
+        if (!client.getReservations().contains(reservation)) {
+            client.getReservations().add(reservation);
         }
     }
 }

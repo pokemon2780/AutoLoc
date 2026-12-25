@@ -11,6 +11,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.StatutVehicule;
 
@@ -48,4 +51,10 @@ public class VehiculeDTO {
 
     @Positive
     private Long idAgence;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<Long> idsEquipements = new ArrayList<>();
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<Long> idsMaintenances = new ArrayList<>();
 }

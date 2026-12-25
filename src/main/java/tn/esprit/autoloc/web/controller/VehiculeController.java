@@ -71,4 +71,27 @@ public class VehiculeController {
             @PathVariable Long id) {
         service.deleteById(id);
     }
+
+    @Operation(summary = "Affecter un équipement à un véhicule")
+    @ApiResponse(responseCode = "200", description = "Équipement affecté")
+    @ApiResponse(responseCode = "400", description = "Identifiants invalides")
+    @ApiResponse(responseCode = "404", description = "Véhicule ou équipement introuvable")
+    @PutMapping("/{idVehicule}/equipements/{idEquipement}")
+    public VehiculeDTO affecterVehiculeAEquipement(
+            @PathVariable("idVehicule") Long idVehicule,
+            @PathVariable("idEquipement") Long idEquipement) {
+        return service.affecterVehiculeAEquipement(idVehicule, idEquipement);
+    }
+
+    @Operation(summary = "Affecter une maintenance à un véhicule par immatriculation")
+    @ApiResponse(responseCode = "200", description = "Maintenance affectée")
+    @ApiResponse(responseCode = "400", description = "Paramètres invalides")
+    @ApiResponse(responseCode = "404", description = "Maintenance ou véhicule introuvable")
+    @ApiResponse(responseCode = "409", description = "Recherche ambiguë")
+    @PutMapping("/affecter-maintenance")
+    public VehiculeDTO affecterMaintenanceAvehicule(
+            @RequestParam("description") String description,
+            @RequestParam("immatriculation") String immatriculation) {
+        return service.affecterMaintenanceAvehicule(description, immatriculation);
+    }
 }

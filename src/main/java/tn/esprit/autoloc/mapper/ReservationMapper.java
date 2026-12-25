@@ -3,6 +3,7 @@ package tn.esprit.autoloc.mapper;
 import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.dto.ReservationDTO;
+import tn.esprit.autoloc.dto.ReservationResponseDTO;
 
 @Component
 public class ReservationMapper {
@@ -32,5 +33,20 @@ public class ReservationMapper {
         entity.setDateDebut(dto.getDateDebut());
         entity.setDateFin(dto.getDateFin());
         entity.setStatut(dto.getStatut());
+    }
+
+    public ReservationResponseDTO toResponseDTO(Reservation entity) {
+        if (entity == null) {
+            return null;
+        }
+        ReservationResponseDTO dto = new ReservationResponseDTO();
+        dto.setIdReservation(entity.getIdReservation());
+        dto.setDateDebut(entity.getDateDebut());
+        dto.setDateFin(entity.getDateFin());
+        dto.setStatut(entity.getStatut());
+        dto.setIdClient(entity.getClient() == null ? null : entity.getClient().getIdClient());
+        dto.setIdVehicule(entity.getVehicule() == null ? null : entity.getVehicule().getIdVehicule());
+        dto.setIdContrat(entity.getContrat() == null ? null : entity.getContrat().getIdContrat());
+        return dto;
     }
 }

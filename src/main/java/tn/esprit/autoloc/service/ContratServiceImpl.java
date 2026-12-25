@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.dto.ContratDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.exception.AssociationConflictException;
 import tn.esprit.autoloc.mapper.ContratMapper;
 import tn.esprit.autoloc.repository.IContratRepository;
 import tn.esprit.autoloc.repository.IReservationRepository;
@@ -133,5 +135,29 @@ public class ContratServiceImpl implements IContratService {
                 && contrat.getMontantTotal().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Le montant total ne peut pas etre negatif");
         }
+    }
+
+    @Override
+    @Transactional
+    public ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin) {
+        if (dateSignature == null) {
+            throw new IllegalArgumentException("La date de signature est obligatoire");
+        }
+        AssociationLookup.requirePeriod(dateDebut, dateFin);
+        Contrat contrat = AssociationLookup.unique(repository.findAllByDateSignature(dateSignature),
+                "le contrat signé le " + dateSignature);
+        Reservation reservation = AssociationLookup.unique(
+                reservationRepository.findAllByDateDebutAndDateFin(dateDebut, dateFin),
+                "la réservation du " + dateDebut + " au " + dateFin);
+
+        if (contrat.getReservation() != null && contrat.getReservation() != reservation) {
+            throw new AssociationConflictException("Ce contrat est déjà associé à une autre réservation");
+        }
+        if (reservation.getContrat() != null && reservation.getContrat() != contrat) {
+            throw new AssociationConflictException("Cette réservation possède déjà un contrat");
+        }
+        contrat.setReservation(reservation);
+        reservation.setContrat(contrat);
+        return mapper.toDTO(repository.saveAndFlush(contrat));
     }
 }

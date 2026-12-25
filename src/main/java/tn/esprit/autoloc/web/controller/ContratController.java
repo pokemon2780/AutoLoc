@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import jakarta.validation.Valid;
 
@@ -70,5 +72,18 @@ public class ContratController {
             @Parameter(description = "Identifiant du contrat")
             @PathVariable Long id) {
         service.deleteById(id);
+    }
+
+    @Operation(summary = "Affecter un contrat à une réservation par leurs dates")
+    @ApiResponse(responseCode = "200", description = "Contrat affecté")
+    @ApiResponse(responseCode = "400", description = "Dates invalides")
+    @ApiResponse(responseCode = "404", description = "Contrat ou réservation introuvable")
+    @ApiResponse(responseCode = "409", description = "Recherche ambiguë ou contrat déjà associé")
+    @PutMapping("/affecter-reservation")
+    public ContratDTO affecterContratAReservation(
+            @RequestParam("dateSignature") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateSignature,
+            @RequestParam("dateDebut") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam("dateFin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return service.affecterContratAReservation(dateSignature, dateDebut, dateFin);
     }
 }

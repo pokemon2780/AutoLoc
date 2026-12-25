@@ -13,6 +13,8 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.IEquipementRepository;
+import tn.esprit.autoloc.repository.IMaintenanceRepository;
 import tn.esprit.autoloc.dto.VehiculeDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.mapper.VehiculeMapper;
@@ -31,7 +33,8 @@ class VehiculeServiceTest {
     void setUp() {
         repository = mock(IVehiculeRepository.class);
         agenceRepository = mock(IAgenceRepository.class);
-        service = new VehiculeServiceImpl(repository, agenceRepository, new VehiculeMapper());
+        service = new VehiculeServiceImpl(repository, agenceRepository, new VehiculeMapper(),
+                mock(IEquipementRepository.class), mock(IMaintenanceRepository.class));
     }
 
     private VehiculeDTO validDTO() {
