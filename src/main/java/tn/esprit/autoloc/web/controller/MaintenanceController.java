@@ -6,10 +6,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Maintenance;
+import tn.esprit.autoloc.dto.MaintenanceDTO;
 import tn.esprit.autoloc.service.IMaintenanceService;
 
 @RestController
@@ -23,7 +25,7 @@ public class MaintenanceController {
     @Operation(summary = "Lister les maintenances")
     @ApiResponse(responseCode = "200", description = "Liste des maintenances retournée")
     @GetMapping
-    public List<Maintenance> findAll() {
+    public List<MaintenanceDTO> findAll() {
         return service.findAll();
     }
 
@@ -31,7 +33,7 @@ public class MaintenanceController {
     @ApiResponse(responseCode = "200", description = "Maintenance trouvée")
     @ApiResponse(responseCode = "404", description = "Maintenance introuvable")
     @GetMapping("/{id}")
-    public Maintenance findById(@PathVariable Long id) {
+    public MaintenanceDTO findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
@@ -40,8 +42,8 @@ public class MaintenanceController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Maintenance create(@RequestBody Maintenance entity) {
-        return service.create(entity);
+    public MaintenanceDTO create(@Valid @RequestBody MaintenanceDTO dto) {
+        return service.create(dto);
     }
 
     @Operation(summary = "Modifier une maintenance")
@@ -49,10 +51,10 @@ public class MaintenanceController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Maintenance introuvable")
     @PutMapping("/{id}")
-    public Maintenance update(
+    public MaintenanceDTO update(
             @PathVariable Long id,
-            @RequestBody Maintenance entity) {
-        return service.update(id, entity);
+            @Valid @RequestBody MaintenanceDTO dto) {
+        return service.update(id, dto);
     }
 
     @Operation(summary = "Supprimer une maintenance")

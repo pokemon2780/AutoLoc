@@ -2,13 +2,15 @@ package tn.esprit.autoloc.service;
 
 import java.util.List;
 import java.util.Objects;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Employe;
+import tn.esprit.autoloc.dto.EmployeDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.EmployeMapper;
 import tn.esprit.autoloc.repository.IEmployeRepository;
+import tn.esprit.autoloc.repository.IAgenceRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -16,14 +18,20 @@ import tn.esprit.autoloc.repository.IEmployeRepository;
 public class EmployeServiceImpl implements IEmployeService {
 
     private final IEmployeRepository repository;
+    private final IAgenceRepository agenceRepository;
+    private final EmployeMapper mapper;
 
     @Override
-    public List<Employe> findAll() {
-        return repository.findAll();
+    public List<EmployeDTO> findAll() {
+        return repository.findAll().stream().map(mapper::toDTO).toList();
     }
 
     @Override
-    public Employe findById(Long id) {
+    public EmployeDTO findById(Long id) {
+        return mapper.toDTO(findEntityById(id));
+    }
+
+    private Employe findEntityById(Long id) {
         Objects.requireNonNull(id, "L'identifiant est obligatoire");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employe", id));
@@ -31,25 +39,26 @@ public class EmployeServiceImpl implements IEmployeService {
 
     @Override
     @Transactional
-    public Employe create(Employe employe) {
-        Objects.requireNonNull(employe, "L'employe est obligatoire");
-        if (employe.getIdEmploye() != null) {
-            throw new IllegalArgumentException("Un nouvel employe ne doit pas avoir d'identifiant");
+    public EmployeDTO create(EmployeDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        if (dto.getIdEmploye() != null) {
+            throw new IllegalArgumentException("Une création ne doit pas avoir d'identifiant");
         }
-        validate(employe);
-        return repository.save(employe);
+        validate(dto);
+        Employe entity = mapper.toEntity(dto);
+        applyAssociations(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
     @Transactional
-    public Employe update(Long id, Employe employe) {
-        Objects.requireNonNull(employe, "L'employe est obligatoire");
-        Employe existant = findById(id);
-        validate(employe);
-        existant.setNom(employe.getNom());
-        existant.setPrenom(employe.getPrenom());
-        existant.setRole(employe.getRole());
-        return repository.save(existant);
+    public EmployeDTO update(Long id, EmployeDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        Employe entity = findEntityById(id);
+        validate(dto);
+        mapper.updateEntity(dto, entity);
+        applyAssociations(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
@@ -61,7 +70,14 @@ public class EmployeServiceImpl implements IEmployeService {
         repository.deleteById(id);
     }
 
-    private void validate(Employe employe) {
+    private void applyAssociations(EmployeDTO dto, Employe entity) {
+        if (dto.getIdAgence() != null) {
+            entity.setAgence(agenceRepository.findById(dto.getIdAgence())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agence", dto.getIdAgence())));
+        }
+    }
+
+    private void validate(EmployeDTO employe) {
         if (employe.getNom() == null || employe.getNom().isBlank()) {
             throw new IllegalArgumentException("Le nom de l'employe est obligatoire");
         }

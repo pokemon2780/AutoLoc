@@ -3,14 +3,19 @@ package tn.esprit.autoloc.service;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Contrat;
-import tn.esprit.autoloc.domain.Paiement;
+import tn.esprit.autoloc.domain.Reservation;
+import tn.esprit.autoloc.dto.ContratDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.ContratMapper;
 import tn.esprit.autoloc.repository.IContratRepository;
+import tn.esprit.autoloc.repository.IReservationRepository;
+import tn.esprit.autoloc.domain.Paiement;
+import tn.esprit.autoloc.dto.PaiementDTO;
+import tn.esprit.autoloc.mapper.PaiementMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -18,14 +23,21 @@ import tn.esprit.autoloc.repository.IContratRepository;
 public class ContratServiceImpl implements IContratService {
 
     private final IContratRepository repository;
+    private final IReservationRepository reservationRepository;
+    private final ContratMapper mapper;
+    private final PaiementMapper paiementMapper;
 
     @Override
-    public List<Contrat> findAll() {
-        return repository.findAll();
+    public List<ContratDTO> findAll() {
+        return repository.findAll().stream().map(mapper::toDTO).toList();
     }
 
     @Override
-    public Contrat findById(Long id) {
+    public ContratDTO findById(Long id) {
+        return mapper.toDTO(findEntityById(id));
+    }
+
+    private Contrat findEntityById(Long id) {
         Objects.requireNonNull(id, "L'identifiant est obligatoire");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrat", id));
@@ -33,72 +45,90 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     @Transactional
-    public Contrat create(Contrat contrat) {
-        Objects.requireNonNull(contrat, "Le contrat est obligatoire");
-        if (contrat.getIdContrat() != null) {
-            throw new IllegalArgumentException("Un nouveau contrat ne doit pas avoir d'identifiant");
+    public ContratDTO create(ContratDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        if (dto.getIdContrat() != null) {
+            throw new IllegalArgumentException("Une création ne doit pas avoir d'identifiant");
         }
-        validate(contrat);
-        if (contrat.getPaiements() == null) {
+        validate(dto);
+        Contrat entity = mapper.toEntity(dto);
+        applyAssociations(dto, entity);
+        if (dto.getPaiements() == null) {
             throw new IllegalArgumentException("La liste des paiements est obligatoire");
         }
-        for (Paiement paiement : contrat.getPaiements()) {
-            Objects.requireNonNull(paiement, "Un paiement ne peut pas etre null");
-            if (paiement.getIdPaiement() != null) {
-                throw new IllegalArgumentException("Un nouveau paiement ne doit pas avoir d'identifiant");
-            }
-            paiement.setContrat(contrat);
+        for (PaiementDTO paiement : dto.getPaiements()) {
+            entity.ajouterPaiement(newPaiement(paiement));
         }
-        return repository.save(contrat);
+        return mapper.toDTO(repository.saveAndFlush(entity));
     }
 
     @Override
     @Transactional
-    public Contrat update(Long id, Contrat contrat) {
-        Objects.requireNonNull(contrat, "Le contrat est obligatoire");
-        Contrat existant = findById(id);
-        validate(contrat);
-        existant.setDateSignature(contrat.getDateSignature());
-        existant.setMontantTotal(contrat.getMontantTotal());
-        existant.setValide(contrat.isValide());
-        return repository.save(existant);
+    public ContratDTO update(Long id, ContratDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        Contrat entity = findEntityById(id);
+        validate(dto);
+        mapper.updateEntity(dto, entity);
+        applyAssociations(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
     @Transactional
     public void deleteById(Long id) {
-        if (!repository.existsById(id)) {
-            throw new ResourceNotFoundException("Contrat", id);
+        Contrat entity = findEntityById(id);
+        if (entity.getReservation() != null) {
+            entity.getReservation().setContrat(null);
+            entity.setReservation(null);
         }
-        repository.deleteById(id);
+        repository.delete(entity);
     }
 
     @Override
     @Transactional
-    public Contrat addPaiement(Long contratId, Paiement paiement) {
-        Objects.requireNonNull(paiement, "Le paiement est obligatoire");
-        if (paiement.getIdPaiement() != null) {
-            throw new IllegalArgumentException("Un nouveau paiement ne doit pas avoir d'identifiant");
-        }
-        Contrat contrat = findById(contratId);
-        contrat.ajouterPaiement(paiement);
-        return repository.save(contrat);
+    public ContratDTO addPaiement(Long contratId, PaiementDTO dto) {
+        Contrat contrat = findEntityById(contratId);
+        contrat.ajouterPaiement(newPaiement(dto));
+        return mapper.toDTO(repository.saveAndFlush(contrat));
     }
 
     @Override
     @Transactional
-    public Contrat removePaiement(Long contratId, Long paiementId) {
+    public ContratDTO removePaiement(Long contratId, Long paiementId) {
         Objects.requireNonNull(paiementId, "L'identifiant du paiement est obligatoire");
-        Contrat contrat = findById(contratId);
+        Contrat contrat = findEntityById(contratId);
         Paiement paiement = contrat.getPaiements().stream()
                 .filter(p -> paiementId.equals(p.getIdPaiement()))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Paiement", paiementId));
         contrat.retirerPaiement(paiement);
-        return repository.save(contrat);
+        return mapper.toDTO(repository.saveAndFlush(contrat));
     }
 
-    private void validate(Contrat contrat) {
+    private Paiement newPaiement(PaiementDTO dto) {
+        if (dto == null || dto.getIdPaiement() != null || dto.getIdContrat() != null) {
+            throw new IllegalArgumentException("Un nouveau paiement ne doit pas avoir d'identifiant ni de contrat");
+        }
+        if (dto.getMontant() == null || dto.getMontant().signum() < 0
+                || dto.getDatePaiement() == null || dto.getModePaiement() == null) {
+            throw new IllegalArgumentException("Les données du paiement sont invalides");
+        }
+        return paiementMapper.toEntity(dto);
+    }
+
+    private void applyAssociations(ContratDTO dto, Contrat entity) {
+        if (dto.getIdReservation() != null) {
+            Reservation reservation = reservationRepository.findById(dto.getIdReservation())
+                    .orElseThrow(() -> new ResourceNotFoundException("Reservation", dto.getIdReservation()));
+            if (entity.getReservation() != null && entity.getReservation() != reservation) {
+                entity.getReservation().setContrat(null);
+            }
+            entity.setReservation(reservation);
+            reservation.setContrat(entity);
+        }
+    }
+
+    private void validate(ContratDTO contrat) {
         if (contrat.getMontantTotal() != null
                 && contrat.getMontantTotal().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Le montant total ne peut pas etre negatif");

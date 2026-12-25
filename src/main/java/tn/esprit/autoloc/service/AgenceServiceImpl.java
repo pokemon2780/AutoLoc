@@ -2,12 +2,13 @@ package tn.esprit.autoloc.service;
 
 import java.util.List;
 import java.util.Objects;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.dto.AgenceDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.AgenceMapper;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 @Service
@@ -16,14 +17,19 @@ import tn.esprit.autoloc.repository.IAgenceRepository;
 public class AgenceServiceImpl implements IAgenceService {
 
     private final IAgenceRepository repository;
+    private final AgenceMapper mapper;
 
     @Override
-    public List<Agence> findAll() {
-        return repository.findAll();
+    public List<AgenceDTO> findAll() {
+        return repository.findAll().stream().map(mapper::toDTO).toList();
     }
 
     @Override
-    public Agence findById(Long id) {
+    public AgenceDTO findById(Long id) {
+        return mapper.toDTO(findEntityById(id));
+    }
+
+    private Agence findEntityById(Long id) {
         Objects.requireNonNull(id, "L'identifiant est obligatoire");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Agence", id));
@@ -31,26 +37,24 @@ public class AgenceServiceImpl implements IAgenceService {
 
     @Override
     @Transactional
-    public Agence create(Agence agence) {
-        Objects.requireNonNull(agence, "L'agence est obligatoire");
-        if (agence.getIdAgence() != null) {
-            throw new IllegalArgumentException("Une nouvelle agence ne doit pas avoir d'identifiant");
+    public AgenceDTO create(AgenceDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        if (dto.getIdAgence() != null) {
+            throw new IllegalArgumentException("Une création ne doit pas avoir d'identifiant");
         }
-        validate(agence);
-        return repository.save(agence);
+        validate(dto);
+        Agence entity = mapper.toEntity(dto);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
     @Transactional
-    public Agence update(Long id, Agence agence) {
-        Objects.requireNonNull(agence, "L'agence est obligatoire");
-        Agence existante = findById(id);
-        validate(agence);
-        existante.setNom(agence.getNom());
-        existante.setVille(agence.getVille());
-        existante.setAdresse(agence.getAdresse());
-        existante.setTelephone(agence.getTelephone());
-        return repository.save(existante);
+    public AgenceDTO update(Long id, AgenceDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        Agence entity = findEntityById(id);
+        validate(dto);
+        mapper.updateEntity(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
@@ -62,7 +66,7 @@ public class AgenceServiceImpl implements IAgenceService {
         repository.deleteById(id);
     }
 
-    private void validate(Agence agence) {
+    private void validate(AgenceDTO agence) {
         if (agence.getNom() == null || agence.getNom().isBlank()) {
             throw new IllegalArgumentException("Le nom de l'agence est obligatoire");
         }

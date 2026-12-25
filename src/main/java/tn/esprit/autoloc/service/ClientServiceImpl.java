@@ -2,12 +2,13 @@ package tn.esprit.autoloc.service;
 
 import java.util.List;
 import java.util.Objects;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Client;
+import tn.esprit.autoloc.dto.ClientDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.ClientMapper;
 import tn.esprit.autoloc.repository.IClientRepository;
 
 @Service
@@ -16,14 +17,19 @@ import tn.esprit.autoloc.repository.IClientRepository;
 public class ClientServiceImpl implements IClientService {
 
     private final IClientRepository repository;
+    private final ClientMapper mapper;
 
     @Override
-    public List<Client> findAll() {
-        return repository.findAll();
+    public List<ClientDTO> findAll() {
+        return repository.findAll().stream().map(mapper::toDTO).toList();
     }
 
     @Override
-    public Client findById(Long id) {
+    public ClientDTO findById(Long id) {
+        return mapper.toDTO(findEntityById(id));
+    }
+
+    private Client findEntityById(Long id) {
         Objects.requireNonNull(id, "L'identifiant est obligatoire");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Client", id));
@@ -31,28 +37,24 @@ public class ClientServiceImpl implements IClientService {
 
     @Override
     @Transactional
-    public Client create(Client client) {
-        Objects.requireNonNull(client, "Le client est obligatoire");
-        if (client.getIdClient() != null) {
-            throw new IllegalArgumentException("Un nouveau client ne doit pas avoir d'identifiant");
+    public ClientDTO create(ClientDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        if (dto.getIdClient() != null) {
+            throw new IllegalArgumentException("Une création ne doit pas avoir d'identifiant");
         }
-        validate(client);
-        return repository.save(client);
+        validate(dto);
+        Client entity = mapper.toEntity(dto);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
     @Transactional
-    public Client update(Long id, Client client) {
-        Objects.requireNonNull(client, "Le client est obligatoire");
-        Client existant = findById(id);
-        validate(client);
-        existant.setNom(client.getNom());
-        existant.setPrenom(client.getPrenom());
-        existant.setEmail(client.getEmail());
-        existant.setTelephone(client.getTelephone());
-        existant.setNumPermis(client.getNumPermis());
-        existant.setDateInscription(client.getDateInscription());
-        return repository.save(existant);
+    public ClientDTO update(Long id, ClientDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        Client entity = findEntityById(id);
+        validate(dto);
+        mapper.updateEntity(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
@@ -64,7 +66,7 @@ public class ClientServiceImpl implements IClientService {
         repository.deleteById(id);
     }
 
-    private void validate(Client client) {
+    private void validate(ClientDTO client) {
         if (client.getNom() == null || client.getNom().isBlank()
                 || client.getEmail() == null || client.getEmail().isBlank()) {
             throw new IllegalArgumentException("Le nom et l'e-mail du client sont obligatoires");

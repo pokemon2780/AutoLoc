@@ -7,10 +7,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Client;
+import tn.esprit.autoloc.dto.ClientDTO;
 import tn.esprit.autoloc.service.IClientService;
 
 @RestController
@@ -24,7 +26,7 @@ public class ClientController {
     @Operation(summary = "Lister les clients")
     @ApiResponse(responseCode = "200", description = "Liste des clients retournée")
     @GetMapping
-    public List<Client> findAll() {
+    public List<ClientDTO> findAll() {
         return service.findAll();
     }
 
@@ -32,7 +34,7 @@ public class ClientController {
     @ApiResponse(responseCode = "200", description = "Client trouvé")
     @ApiResponse(responseCode = "404", description = "Client introuvable")
     @GetMapping("/{id}")
-    public Client findById(
+    public ClientDTO findById(
             @Parameter(description = "Identifiant du client")
             @PathVariable Long id) {
         return service.findById(id);
@@ -43,8 +45,8 @@ public class ClientController {
     @ApiResponse(responseCode = "400", description = "Données du client invalides")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Client create(@RequestBody Client entity) {
-        return service.create(entity);
+    public ClientDTO create(@Valid @RequestBody ClientDTO dto) {
+        return service.create(dto);
     }
 
     @Operation(summary = "Modifier un client")
@@ -52,11 +54,11 @@ public class ClientController {
     @ApiResponse(responseCode = "400", description = "Données du client invalides")
     @ApiResponse(responseCode = "404", description = "Client introuvable")
     @PutMapping("/{id}")
-    public Client update(
+    public ClientDTO update(
             @Parameter(description = "Identifiant du client")
             @PathVariable Long id,
-            @RequestBody Client entity) {
-        return service.update(id, entity);
+            @Valid @RequestBody ClientDTO dto) {
+        return service.update(id, dto);
     }
 
     @Operation(summary = "Supprimer un client")

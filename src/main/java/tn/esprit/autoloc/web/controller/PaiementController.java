@@ -9,7 +9,7 @@ import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Paiement;
+import tn.esprit.autoloc.dto.PaiementDTO;
 import tn.esprit.autoloc.service.IPaiementService;
 
 @RestController
@@ -23,7 +23,7 @@ public class PaiementController {
     @Operation(summary = "Lister les paiements")
     @ApiResponse(responseCode = "200", description = "Liste des paiements retournée")
     @GetMapping
-    public List<Paiement> findAll() {
+    public List<PaiementDTO> findAll() {
         return service.findAll();
     }
 
@@ -31,7 +31,7 @@ public class PaiementController {
     @ApiResponse(responseCode = "200", description = "Paiement trouvé")
     @ApiResponse(responseCode = "404", description = "Paiement introuvable")
     @GetMapping("/{id}")
-    public Paiement findById(
+    public PaiementDTO findById(
             @Parameter(description = "Identifiant du paiement")
             @PathVariable Long id) {
         return service.findById(id);

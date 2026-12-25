@@ -6,10 +6,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.dto.EquipementDTO;
 import tn.esprit.autoloc.service.IEquipementService;
 
 @RestController
@@ -23,7 +25,7 @@ public class EquipementController {
     @Operation(summary = "Lister les équipements")
     @ApiResponse(responseCode = "200", description = "Liste des équipements retournée")
     @GetMapping
-    public List<Equipement> findAll() {
+    public List<EquipementDTO> findAll() {
         return service.findAll();
     }
 
@@ -31,7 +33,7 @@ public class EquipementController {
     @ApiResponse(responseCode = "200", description = "Équipement trouvé")
     @ApiResponse(responseCode = "404", description = "Équipement introuvable")
     @GetMapping("/{id}")
-    public Equipement findById(@PathVariable Long id) {
+    public EquipementDTO findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
@@ -40,8 +42,8 @@ public class EquipementController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Equipement create(@RequestBody Equipement entity) {
-        return service.create(entity);
+    public EquipementDTO create(@Valid @RequestBody EquipementDTO dto) {
+        return service.create(dto);
     }
 
     @Operation(summary = "Modifier un équipement")
@@ -49,10 +51,10 @@ public class EquipementController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Équipement introuvable")
     @PutMapping("/{id}")
-    public Equipement update(
+    public EquipementDTO update(
             @PathVariable Long id,
-            @RequestBody Equipement entity) {
-        return service.update(id, entity);
+            @Valid @RequestBody EquipementDTO dto) {
+        return service.update(id, dto);
     }
 
     @Operation(summary = "Supprimer un équipement")

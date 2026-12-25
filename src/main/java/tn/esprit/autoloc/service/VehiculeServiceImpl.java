@@ -3,13 +3,15 @@ package tn.esprit.autoloc.service;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.dto.VehiculeDTO;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.VehiculeMapper;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
+import tn.esprit.autoloc.repository.IAgenceRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -17,14 +19,20 @@ import tn.esprit.autoloc.repository.IVehiculeRepository;
 public class VehiculeServiceImpl implements IVehiculeService {
 
     private final IVehiculeRepository repository;
+    private final IAgenceRepository agenceRepository;
+    private final VehiculeMapper mapper;
 
     @Override
-    public List<Vehicule> findAll() {
-        return repository.findAll();
+    public List<VehiculeDTO> findAll() {
+        return repository.findAll().stream().map(mapper::toDTO).toList();
     }
 
     @Override
-    public Vehicule findById(Long id) {
+    public VehiculeDTO findById(Long id) {
+        return mapper.toDTO(findEntityById(id));
+    }
+
+    private Vehicule findEntityById(Long id) {
         Objects.requireNonNull(id, "L'identifiant est obligatoire");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
@@ -32,28 +40,26 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
     @Override
     @Transactional
-    public Vehicule create(Vehicule vehicule) {
-        Objects.requireNonNull(vehicule, "Le vehicule est obligatoire");
-        if (vehicule.getIdVehicule() != null) {
-            throw new IllegalArgumentException("Un nouveau vehicule ne doit pas avoir d'identifiant");
+    public VehiculeDTO create(VehiculeDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        if (dto.getIdVehicule() != null) {
+            throw new IllegalArgumentException("Une création ne doit pas avoir d'identifiant");
         }
-        validate(vehicule);
-        return repository.save(vehicule);
+        validate(dto);
+        Vehicule entity = mapper.toEntity(dto);
+        applyAssociations(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
     @Transactional
-    public Vehicule update(Long id, Vehicule vehicule) {
-        Objects.requireNonNull(vehicule, "Le vehicule est obligatoire");
-        Vehicule existant = findById(id);
-        validate(vehicule);
-        existant.setImmatriculation(vehicule.getImmatriculation());
-        existant.setMarque(vehicule.getMarque());
-        existant.setModele(vehicule.getModele());
-        existant.setCategorie(vehicule.getCategorie());
-        existant.setTarifJournalier(vehicule.getTarifJournalier());
-        existant.setStatut(vehicule.getStatut());
-        return repository.save(existant);
+    public VehiculeDTO update(Long id, VehiculeDTO dto) {
+        Objects.requireNonNull(dto, "Les données sont obligatoires");
+        Vehicule entity = findEntityById(id);
+        validate(dto);
+        mapper.updateEntity(dto, entity);
+        applyAssociations(dto, entity);
+        return mapper.toDTO(repository.save(entity));
     }
 
     @Override
@@ -65,7 +71,14 @@ public class VehiculeServiceImpl implements IVehiculeService {
         repository.deleteById(id);
     }
 
-    private void validate(Vehicule vehicule) {
+    private void applyAssociations(VehiculeDTO dto, Vehicule entity) {
+        if (dto.getIdAgence() != null) {
+            entity.setAgence(agenceRepository.findById(dto.getIdAgence())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agence", dto.getIdAgence())));
+        }
+    }
+
+    private void validate(VehiculeDTO vehicule) {
         if (vehicule.getTarifJournalier() == null
                 || vehicule.getTarifJournalier().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Le tarif journalier doit etre positif ou nul");

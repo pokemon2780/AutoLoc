@@ -2,16 +2,16 @@ package tn.esprit.autoloc.service;
 
 import java.util.List;
 
-import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.dto.VehiculeDTO;
 
 public interface IVehiculeService {
-    Vehicule create(Vehicule vehicule);
+    VehiculeDTO create(VehiculeDTO vehicule);
 
-    Vehicule findById(Long id);
+    VehiculeDTO findById(Long id);
 
-    List<Vehicule> findAll();
+    List<VehiculeDTO> findAll();
 
-    Vehicule update(Long id, Vehicule vehicule);
+    VehiculeDTO update(Long id, VehiculeDTO vehicule);
 
     void deleteById(Long id);
 }

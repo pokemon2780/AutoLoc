@@ -7,10 +7,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.dto.VehiculeDTO;
 import tn.esprit.autoloc.service.IVehiculeService;
 
 @RestController
@@ -24,7 +26,7 @@ public class VehiculeController {
     @Operation(summary = "Lister les véhicules")
     @ApiResponse(responseCode = "200", description = "Liste des véhicules retournée")
     @GetMapping
-    public List<Vehicule> findAll() {
+    public List<VehiculeDTO> findAll() {
         return service.findAll();
     }
 
@@ -32,7 +34,7 @@ public class VehiculeController {
     @ApiResponse(responseCode = "200", description = "Véhicule trouvé")
     @ApiResponse(responseCode = "404", description = "Véhicule introuvable")
     @GetMapping("/{id}")
-    public Vehicule findById(
+    public VehiculeDTO findById(
             @Parameter(description = "Identifiant du véhicule")
             @PathVariable Long id) {
         return service.findById(id);
@@ -43,8 +45,8 @@ public class VehiculeController {
     @ApiResponse(responseCode = "400", description = "Données du véhicule invalides")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Vehicule create(@RequestBody Vehicule entity) {
-        return service.create(entity);
+    public VehiculeDTO create(@Valid @RequestBody VehiculeDTO dto) {
+        return service.create(dto);
     }
 
     @Operation(summary = "Modifier un véhicule")
@@ -52,11 +54,11 @@ public class VehiculeController {
     @ApiResponse(responseCode = "400", description = "Données du véhicule invalides")
     @ApiResponse(responseCode = "404", description = "Véhicule introuvable")
     @PutMapping("/{id}")
-    public Vehicule update(
+    public VehiculeDTO update(
             @Parameter(description = "Identifiant du véhicule")
             @PathVariable Long id,
-            @RequestBody Vehicule entity) {
-        return service.update(id, entity);
+            @Valid @RequestBody VehiculeDTO dto) {
+        return service.update(id, dto);
     }
 
     @Operation(summary = "Supprimer un véhicule")

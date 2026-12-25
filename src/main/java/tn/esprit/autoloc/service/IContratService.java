@@ -2,21 +2,21 @@ package tn.esprit.autoloc.service;
 
 import java.util.List;
 
-import tn.esprit.autoloc.domain.Contrat;
-import tn.esprit.autoloc.domain.Paiement;
+import tn.esprit.autoloc.dto.ContratDTO;
+import tn.esprit.autoloc.dto.PaiementDTO;
 
 public interface IContratService {
-    Contrat create(Contrat contrat);
+    ContratDTO create(ContratDTO contrat);
 
-    Contrat findById(Long id);
+    ContratDTO findById(Long id);
 
-    List<Contrat> findAll();
+    List<ContratDTO> findAll();
 
-    Contrat update(Long id, Contrat contrat);
+    ContratDTO update(Long id, ContratDTO contrat);
 
     void deleteById(Long id);
 
-    Contrat addPaiement(Long contratId, Paiement paiement);
+    ContratDTO addPaiement(Long contratId, PaiementDTO paiement);
 
-    Contrat removePaiement(Long contratId, Long paiementId);
+    ContratDTO removePaiement(Long contratId, Long paiementId);
 }

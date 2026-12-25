@@ -7,10 +7,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Employe;
+import tn.esprit.autoloc.dto.EmployeDTO;
 import tn.esprit.autoloc.service.IEmployeService;
 
 @RestController
@@ -24,7 +26,7 @@ public class EmployeController {
     @Operation(summary = "Lister les employés")
     @ApiResponse(responseCode = "200", description = "Liste des employés retournée")
     @GetMapping
-    public List<Employe> findAll() {
+    public List<EmployeDTO> findAll() {
         return service.findAll();
     }
 
@@ -32,7 +34,7 @@ public class EmployeController {
     @ApiResponse(responseCode = "200", description = "Employé trouvé")
     @ApiResponse(responseCode = "404", description = "Employé introuvable")
     @GetMapping("/{id}")
-    public Employe findById(
+    public EmployeDTO findById(
             @Parameter(description = "Identifiant de l'employé")
             @PathVariable Long id) {
         return service.findById(id);
@@ -43,8 +45,8 @@ public class EmployeController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Employe create(@RequestBody Employe entity) {
-        return service.create(entity);
+    public EmployeDTO create(@Valid @RequestBody EmployeDTO dto) {
+        return service.create(dto);
     }
 
     @Operation(summary = "Modifier un employé")
@@ -52,10 +54,10 @@ public class EmployeController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Employé introuvable")
     @PutMapping("/{id}")
-    public Employe update(
+    public EmployeDTO update(
             @PathVariable Long id,
-            @RequestBody Employe entity) {
-        return service.update(id, entity);
+            @Valid @RequestBody EmployeDTO dto) {
+        return service.update(id, dto);
     }
 
     @Operation(summary = "Supprimer un employé")

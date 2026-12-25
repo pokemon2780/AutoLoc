@@ -6,10 +6,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Reservation;
+import tn.esprit.autoloc.dto.ReservationDTO;
 import tn.esprit.autoloc.service.IReservationService;
 
 @RestController
@@ -23,7 +25,7 @@ public class ReservationController {
     @Operation(summary = "Lister les réservations")
     @ApiResponse(responseCode = "200", description = "Liste des réservations retournée")
     @GetMapping
-    public List<Reservation> findAll() {
+    public List<ReservationDTO> findAll() {
         return service.findAll();
     }
 
@@ -31,7 +33,7 @@ public class ReservationController {
     @ApiResponse(responseCode = "200", description = "Réservation trouvée")
     @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     @GetMapping("/{id}")
-    public Reservation findById(@PathVariable Long id) {
+    public ReservationDTO findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
@@ -40,8 +42,8 @@ public class ReservationController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Reservation create(@RequestBody Reservation entity) {
-        return service.create(entity);
+    public ReservationDTO create(@Valid @RequestBody ReservationDTO dto) {
+        return service.create(dto);
     }
 
     @Operation(summary = "Modifier une réservation")
@@ -49,10 +51,10 @@ public class ReservationController {
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     @PutMapping("/{id}")
-    public Reservation update(
+    public ReservationDTO update(
             @PathVariable Long id,
-            @RequestBody Reservation entity) {
-        return service.update(id, entity);
+            @Valid @RequestBody ReservationDTO dto) {
+        return service.update(id, dto);
     }
 
     @Operation(summary = "Supprimer une réservation")
